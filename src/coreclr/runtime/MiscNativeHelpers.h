@@ -14,6 +14,10 @@ extern "C" void QCALLTYPE Thread_SpinWait(int32_t iterations);
 extern "C" int32_t QCALLTYPE Thread_Yield();
 extern "C" int32_t QCALLTYPE Thread_GetOptimalMaxSpinWaitsPerSpinIteration();
 
+#ifdef HOST_WINDOWS
+extern "C" NTSTATUS QCALLTYPE WindowsThreadPool_SetThreadpoolWaitChecked(_Inout_ PTP_WAIT pwa, _In_opt_ HANDLE h, _In_opt_ PFILETIME pftTimeout);
+#endif // HOST_WINDOWS
+
 // WASM-TODO: once we have R2R stack walking working we should be able to set pTransitionBlock to &transitionBlock unconditionally
 
 #if defined(TARGET_WASMARCH) && !defined(TARGET_NATIVEAOT)

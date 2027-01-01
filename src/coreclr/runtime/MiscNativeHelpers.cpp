@@ -39,3 +39,10 @@ extern "C" int32_t QCALLTYPE Thread_GetOptimalMaxSpinWaitsPerSpinIteration()
 {
     return (int32_t)YieldProcessorNormalization::GetOptimalMaxNormalizedYieldsPerSpinIteration();
 }
+
+#ifdef HOST_WINDOWS
+extern "C" NTSTATUS QCALLTYPE WindowsThreadPool_SetThreadpoolWaitChecked(_Inout_ PTP_WAIT pwa, _In_opt_ HANDLE h, _In_opt_ PFILETIME pftTimeout)
+{
+    return minipal_set_win32_threadpool_wait_checked(pwa, h, pftTimeout);
+}
+#endif

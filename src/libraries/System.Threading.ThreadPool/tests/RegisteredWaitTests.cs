@@ -2,7 +2,6 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Threading.Tests;
-using Microsoft.DotNet.RemoteExecutor;
 using Microsoft.Win32.SafeHandles;
 using Xunit;
 
@@ -65,7 +64,6 @@ namespace System.Threading.ThreadPools.Tests
         }
 
         [ConditionalTheory(typeof(PlatformDetection), nameof(PlatformDetection.IsMultithreadingSupported))]
-        [ActiveIssue("https://github.com/dotnet/runtime/issues/138779", typeof(ThreadPoolTests), nameof(ThreadPoolTests.UseWindowsThreadPool))]
         [InlineData(false)]
         [InlineData(true)]
         public static void RegistrationOfMutexFails(bool named)

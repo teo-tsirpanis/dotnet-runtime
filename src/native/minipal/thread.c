@@ -4,6 +4,8 @@
 #ifdef HOST_WINDOWS
 
 #include "thread.h"
+#include <ntstatus.h>
+#define WIN32_NO_STATUS
 #include <windows.h>
 
 size_t minipal_get_current_thread_id(void)
@@ -14,6 +16,29 @@ size_t minipal_get_current_thread_id(void)
 uint32_t minipal_get_current_process_id(void)
 {
     return GetCurrentProcessId();
+}
+
+static DWORD minipal_set_win32_threadpool_wait_checked_filter(DWORD code, _In_ EXCEPTION_POINTERS* ep, _Out_ NTSTATUS* status)
+{
+    if (code == STATUS_THREADPOOL_HANDLE_EXCEPTION)
+    {
+        *status = (NTSTATUS)ep->ExceptionRecord->ExceptionInformation[0];
+        return EXCEPTION_EXECUTE_HANDLER;
+    }
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
+long minipal_set_win32_threadpool_wait_checked(_Inout_ void* pwa, _In_opt_ void* h, _In_opt_ void* pftTimeout)
+{
+    NTSTATUS status = STATUS_SUCCESS;
+    __try
+    {
+        SetThreadpoolWait((PTP_WAIT)pwa, (HANDLE)h, (PFILETIME)pftTimeout);
+    }
+    __except(minipal_set_win32_threadpool_wait_checked_filter(GetExceptionCode(), GetExceptionInformation(), &status))
+    {
+    }
+    return status;
 }
 
 #else // HOST_WINDOWS

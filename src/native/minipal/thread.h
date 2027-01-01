@@ -83,6 +83,19 @@ extern "C" {
  */
 size_t minipal_get_current_thread_id(void);
 
+// Use plain types for the parameters to avoid including Windows headers in this file.
+/**
+ * Wraps the Windows API SetThreadpoolWait function and catches exceptions of type STATUS_THREADPOOL_HANDLE_EXCEPTION,
+ * returning their inner status. Exceptions with other codes are not caught.
+ *
+ * @param pwa Pointer to a TP_WAIT structure that represents the wait object.
+ * @param h Optional handle to the wait object. Can be NULL.
+ * @param pftTimeout Optional pointer to a FILETIME structure that specifies the timeout. Can be NULL.
+ * @return The NTSTATUS code resulting from the operation. If the operation is successful, returns STATUS_SUCCESS.
+ * If an error occurs, returns the corresponding NTSTATUS error code.
+ */
+long minipal_set_win32_threadpool_wait_checked(_Inout_ void* pwa, _In_opt_ void* h, _In_opt_ void* pftTimeout);
+
 #ifdef __cplusplus
 }
 #endif // extern "C"

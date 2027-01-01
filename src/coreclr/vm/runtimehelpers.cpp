@@ -820,6 +820,9 @@ static const Entry s_RuntimeHelpers[] =
     DllImportEntry(WasiFinalizer_RunWorker)
     DllImportEntry(WasiFinalizer_TryClearPending)
 #endif // TARGET_WASI
+#ifdef TARGET_WINDOWS
+    DllImportEntry(WindowsThreadPool_SetThreadpoolWaitChecked)
+#endif // TARGET_WINDOWS
 #if defined(TARGET_X86) || defined(TARGET_AMD64)
     DllImportEntry(X86Base_CpuId)
 #endif // defined(TARGET_X86) || defined(TARGET_AMD64)

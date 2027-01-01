@@ -1,6 +1,7 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.Tracing;
 using System.Runtime;
@@ -123,8 +124,23 @@ namespace System.Threading
             }
 
             // We can use DangerousGetHandle because of DangerousAddRef in the constructor
-            Interop.Kernel32.SetThreadpoolWait(_tpWait, _waitHandle!.DangerousGetHandle(), (IntPtr)pTimeout);
+            uint status = SetThreadpoolWaitChecked((void*)_tpWait, _waitHandle!.DangerousGetHandle(), pTimeout);
+            if (status == Interop.StatusOptions.STATUS_INVALID_PARAMETER_3)
+            {
+                // Per documentation, this error code might mean that the wait object is a mutex.
+                throw new InvalidOperationException(SR.RegisteredWaitHandle_CannotRegisterWaitCallback,
+                    new Win32Exception((int)Interop.NtDll.RtlNtStatusToDosError((int)status)));
+            }
+            if (!Interop.StatusOptions.NT_SUCCESS(status))
+            {
+                Interop.NtDll.ThrowExceptionForNtStatus(status);
+            }
         }
+
+        // SetThreadPoolWait throws an exception if the wait object is a mutex, which we cannot catch in managed code.
+        // Call a runtime helper that catches the exception and returns a status code instead.
+        [LibraryImport(RuntimeHelpers.QCall, EntryPoint = "WindowsThreadPool_SetThreadpoolWaitChecked")]
+        private static partial uint SetThreadpoolWaitChecked(void* tpWait, nint waitObject, void* pTimeout);
 
         private bool UnregisterWindowsThreadPool(WaitHandle? waitObject)
         {
@@ -137,7 +153,9 @@ namespace System.Threading
                     _unregistering = true;
 
                     // Cease queueing more callbacks
-                    Interop.Kernel32.SetThreadpoolWait(_tpWait, IntPtr.Zero, IntPtr.Zero);
+                    // SAFETY: _tpWait is a valid pointer at this point, and the other null parameters are valid.
+                    uint status = unsafe (SetThreadpoolWaitChecked((void*)_tpWait, 0, null));
+                    Debug.Assert(Interop.StatusOptions.NT_SUCCESS(status));
 
                     // Should we wait for callbacks synchronously? Note that we treat the zero handle as the asynchronous case.
                     SafeWaitHandle? safeWaitHandle = waitObject?.SafeWaitHandle;
